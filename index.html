@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shreyansh Traders Shooting Game</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+    }
+    canvas {
+      display: block;
+      background: linear-gradient(to bottom, #e0f7fa, #ffffff);
+    }
+    #header {
+      position: absolute;
+      top: 10px;
+      width: 100%;
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+      color: #333;
+      text-shadow: 1px 1px 2px #fff;
+    }
+    #footer {
+      position: absolute;
+      bottom: 10px;
+      width: 100%;
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+      color: #444;
+      text-shadow: 1px 1px 2px #fff;
+    }
+    #score {
+      position: absolute;
+      top: 50px;
+      left: 10px;
+      font-size: 18px;
+      color: #222;
+      font-weight: bold;
+    }
+    #level {
+      position: absolute;
+      top: 80px;
+      left: 10px;
+      font-size: 18px;
+      color: #222;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div id="header">Shreyansh Traders</div>
+  <div id="score">Score: 0</div>
+  <div id="level">Level: 1</div>
+  <div id="footer">क्वालिटी है तो चाहत है ✅</div>
+  <canvas id="gameCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+
+    let score = 0;
+    let level = 1;
+    let bullets = [];
+    let targets = [];
+    let gunX = width / 2;
+    let gunY = height - 60;
+    let firing = false; // track continuous fire
+    let fireInterval;
+
+    document.getElementById("score").innerText = "Score: " + score;
+    document.getElementById("level").innerText = "Level: " + level;
+
+    class Target {
+      constructor(x, y, speed) {
+        this.x = x;
+        this.y = y;
+        this.radius = 25;
+        this.speed = speed;
+      }
+      update() {
+        this.y += this.speed;
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = "red";
+        ctx.fill();
+        ctx.closePath();
+      }
+    }
+
+    class Bullet {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.radius = 5;
+        this.speed = 10;
+      }
+      update() {
+        this.y -= this.speed;
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = "black";
+        ctx.fill();
+        ctx.closePath();
+      }
+    }
+
+    function spawnTarget() {
+      let x = Math.random() * (width - 50) + 25;
+      let y = -30;
+      let speed = 1 + (level * 0.5);
+      targets.push(new Target(x, y, speed));
+    }
+    setInterval(spawnTarget, 1500);
+
+    // Continuous fire start
+    function startFiring() {
+      if (!firing) {
+        firing = true;
+        fireInterval = setInterval(() => {
+          bullets.push(new Bullet(gunX, gunY));
+        }, 200); // हर 200ms पर फायर
+      }
+    }
+
+    // Stop firing
+    function stopFiring() {
+      firing = false;
+      clearInterval(fireInterval);
+    }
+
+    // Touch controls
+    canvas.addEventListener("touchmove", (e) => {
+      const touch = e.touches[0];
+      gunX = touch.clientX;
+    });
+
+    canvas.addEventListener("touchstart", (e) => {
+      const touch = e.touches[0];
+      gunX = touch.clientX;
+      startFiring();
+    });
+
+    canvas.addEventListener("touchend", stopFiring);
+
+    // Desktop (mouse) controls
+    canvas.addEventListener("mousemove", (e) => {
+      gunX = e.clientX;
+    });
+    canvas.addEventListener("mousedown", startFiring);
+    canvas.addEventListener("mouseup", stopFiring);
+
+    function update() {
+      ctx.clearRect(0, 0, width, height);
+
+      // Draw gun
+      ctx.fillStyle = "blue";
+      ctx.fillRect(gunX - 20, gunY, 40, 40);
+
+      bullets.forEach((b, bi) => {
+        b.update();
+        b.draw();
+        if (b.y < 0) bullets.splice(bi, 1);
+      });
+
+      targets.forEach((t, ti) => {
+        t.update();
+        t.draw();
+        bullets.forEach((b, bi) => {
+          let dx = b.x - t.x;
+          let dy = b.y - t.y;
+          let distance = Math.sqrt(dx * dx + dy * dy);
+          if (distance < b.radius + t.radius) {
+            score += 10;
+            document.getElementById("score").innerText = "Score: " + score;
+            bullets.splice(bi, 1);
+            targets.splice(ti, 1);
+
+            if (score % 50 === 0) {
+              level++;
+              document.getElementById("level").innerText = "Level: " + level;
+            }
+          }
+        });
+      });
+
+      requestAnimationFrame(update);
+    }
+
+    update();
+
+    window.addEventListener("resize", () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+    });
+  </script>
+</body>
+</html>
